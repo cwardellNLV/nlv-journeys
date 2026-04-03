@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLV — Journey Connections Map</title>
+<style>
+:root{
+  --w:#FFF8EF;--k:#190501;--g:#D4C8BF;--br:#6E2B21;
+  --vi:#C2A0F1;--bl:#85DEFF;--gr:#BDE998;--or:#FFA560;--ye:#FFE284;
+  --pk:#E8A0B0;--sk:#A0C4E8;
+  --fb:"Inter","Helvetica Neue",Arial,sans-serif;
+  --fd:"Courier New","Courier",monospace;
+  --fm:"JetBrains Mono","Fira Code","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fb);background:var(--w);color:var(--k);line-height:1.5}
+.hdr{background:var(--k);color:var(--w);padding:20px 28px 16px;position:relative}
+.hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--vi),var(--bl),var(--gr),var(--or),var(--ye))}
+.hdr-b{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--g);margin-bottom:8px}
+.hdr h1{font-family:var(--fd);font-size:20px;font-weight:400;margin-bottom:3px}
+.hdr-s{font-size:12px;color:var(--g);max-width:650px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 28px 48px}
+.controls{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.fbtn{padding:6px 14px;font-family:var(--fm);font-size:10px;border-radius:6px;border:1px solid var(--g);background:#fff;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.3px;color:#888}
+.fbtn:hover{border-color:#aaa;color:var(--k)}
+.fbtn.on{border-color:var(--br);color:var(--br);background:#faf6ef;font-weight:600}
+.grid{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.jrow{display:flex;align-items:stretch;gap:0;border:1px solid var(--g);border-radius:8px;background:#fff;overflow:hidden;cursor:pointer;transition:all .2s}
+.jrow:hover{border-color:#aaa;box-shadow:0 1px 6px rgba(25,5,1,.05)}
+.jrow.active{border-color:var(--br);box-shadow:0 0 0 2px var(--br)}
+.jrow.dim{opacity:.2;pointer-events:none}
+.jrow.connected{opacity:1;border-color:#aaa}
+.jrow-color{width:5px;flex-shrink:0}
+.jrow-body{flex:1;padding:10px 14px;display:flex;align-items:center;gap:12px;min-width:0}
+.jrow-name{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow-domain{font-family:var(--fm);font-size:9px;padding:2px 8px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+.jrow-tags{display:flex;gap:4px;flex-shrink:0}
+.jtag{font-family:var(--fm);font-size:9px;padding:2px 6px;border-radius:4px;background:#f0ebe4;color:#999}
+.jtag.container{background:var(--br);color:var(--w)}
+.jtag.cross{background:#ddf2fc;color:#1a5f8a}
+.jtag.foundation{background:#e8f4e0;color:#2d6a1e}
+.detail{display:none;margin-bottom:20px;padding:22px;border:1px solid var(--br);border-radius:10px;background:#fff;animation:fadeIn .2s ease}
+.detail.vis{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.det-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.det-close{width:28px;height:28px;border-radius:50%;border:1px solid var(--g);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:#999;flex-shrink:0;transition:all .15s}
+.det-close:hover{border-color:var(--br);color:var(--br)}
+.det-title{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--br)}
+.det-domain{font-family:var(--fm);font-size:10px;padding:2px 8px;border-radius:4px;margin-top:4px;display:inline-block}
+.det-trigger{font-size:12px;color:#999;margin-top:4px}
+.det-desc{font-size:13px;color:#555;line-height:1.65;margin-bottom:14px}
+.det-barriers{margin-bottom:16px;padding:14px;background:#fdf6f4;border-radius:8px;border-left:3px solid var(--or)}
+.det-barriers-label{font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--or);margin-bottom:6px}
+.det-barriers-text{font-size:12px;color:#666;line-height:1.6}
+.det-q{font-size:13px;color:#555;line-height:1.6;padding:12px 14px;background:#faf6ef;border-radius:6px;border-left:3px solid var(--br);margin-bottom:16px}
+.conn-section{margin-bottom:14px}
+.conn-label{font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--br);margin-bottom:8px}
+.conn-list{display:flex;flex-direction:column;gap:4px}
+.conn-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:6px;background:#faf6ef;cursor:pointer;transition:background .15s;font-size:12px}
+.conn-item:hover{background:#f0ebe4}
+.conn-arrow{font-size:11px;color:var(--br);flex-shrink:0;min-width:70px}
+.conn-name{font-weight:600;color:var(--k)}
+.conn-why{color:#888;margin-left:4px}
+.conn-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.footer{margin-top:32px;padding-top:10px;border-top:1px solid var(--g);display:flex;justify-content:space-between}
+.footer span{font-family:var(--fm);font-size:10px;color:#bbb}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-b">NextLadder Ventures — Economic Mobility Journey Framework</div>
+  <h1>Journey Connections Map</h1>
+  <p class="hdr-s">Select any journey to see how it connects across the corpus. Each journey includes context on why it matters, key barriers, and its connections to other journeys.</p>
+</div>
+<div class="wrap">
+  <div class="controls" id="controls"></div>
+  <div class="detail" id="detail"></div>
+  <div class="grid" id="grid"></div>
+  <div class="footer">
+    <span>Source: Mobility Experiences Research (Camber Collective / BMGF, 2024) | NLV Working Documents (2026)</span>
+    <span>Draft — April 2026</span>
+  </div>
+</div>
+<script>
+(function(){
+var domains=[
+  {id:"all",label:"All journeys",color:null},
+  {id:"career",label:"Career",color:"#85DEFF"},
+  {id:"community",label:"Community",color:"#C2A0F1"},
+  {id:"education",label:"Education",color:"#FFE284"},
+  {id:"financial",label:"Financial",color:"#BDE998"},
+  {id:"health",label:"Health",color:"#E8A0B0"},
+  {id:"relationships",label:"Relationships",color:"#A0C4E8"}
+];
+var domainMap={};domains.forEach(function(d){domainMap[d.id]=d;});
+
+var J=[
+// CAREER PROGRESSION
+{id:"c1",name:"Navigating involuntary job loss",domain:"career",trigger:"Layoff, termination, employer closure",tags:[],
+ desc:"Workers who lose a job earn 30% less a decade later (10% mean impact on lifetime earnings, 6 studies). The first 90 days are critical — rapid re-employment prevents long-term wage scarring, but financial pressure pushes people toward the first available offer rather than the right one. Low-wage workers face 14x higher automation displacement risk and thinner financial buffers.",
+ barriers:"Compressed decision window during financial crisis. Simultaneous navigation of UI, SNAP, Medicaid, and COBRA/ACA. Older displaced workers face age discrimination. Rural populations face longer re-employment timelines and limited broadband for remote job search.",
+ question:"Can we support someone to stabilize financially and find new employment before long-term wage scarring sets in?",
+ conns:[{to:"f1",dir:"activates",why:"Job loss without savings triggers immediate financial crisis"},{to:"f5",dir:"activates",why:"Income gap can trigger debt accumulation"},{to:"f4",dir:"passes through",why:"UI, SNAP, Medicaid via shared benefits navigation"},{to:"h1",dir:"activates",why:"Loss of employer health insurance"},{to:"co1",dir:"can trigger",why:"Income drop makes housing unaffordable"},{to:"c3",dir:"feeds into",why:"Retraining may be needed"},{to:"c2",dir:"feeds into",why:"Re-employment goal"}]},
+
+{id:"c2",name:"Securing a career-track job",domain:"career",trigger:"Labor market entry or re-entry",tags:[],
+ desc:"The highest-impact career experience (24% mean impact, 4 studies). Starting wages durably affect long-term earnings — 60% of the initial wage gap persists four years later. Larger firms offer 3–12% higher lifetime earnings through advancement and broader networks. The central tension is between urgency (needing income now) and strategy (holding out for advancement opportunity).",
+ barriers:"Financial pressure to accept any offer vs. quality of first job having durable effects. Credential bias in hiring — skills-based hiring is growing but not the norm. Information asymmetry: which employers actually promote non-degree workers is largely invisible to LMI job seekers. Formerly incarcerated people face 27–60% unemployment and 5.1% callback penalty.",
+ question:"Can we help someone land a first position with genuine advancement opportunity — not just any job?",
+ conns:[{to:"c3",dir:"fed by",why:"Credential completion enables career-track employment"},{to:"c4",dir:"fed by",why:"Professional connections provide job leads"},{to:"e4",dir:"fed by",why:"Postsecondary credential-to-career transition"},{to:"f3",dir:"activates",why:"New job triggers benefits enrollment"},{to:"cj5",dir:"variant",why:"Employment after conviction is the CJ-specific version"}]},
+
+{id:"c3",name:"Skills training + credentialing",domain:"career",trigger:"Decision or need to upskill",tags:["cross"],
+ desc:"19% mean impact on lifetime earnings (11 studies). Program quality varies enormously — Year Up generated 53% earnings increases, but some programs showed no employment benefit at all. Employer-paid training has declined 28% since 2001, shifting the cost to workers who can least afford it. Every hour in training is a dollar-for-dollar income loss for gig workers.",
+ barriers:"Fragmented landscape: community college vs. bootcamp vs. employer-sponsored vs. online. Funding navigation (Pell, WIOA, employer tuition, ISAs). Scheduling around work and caregiving. Credential recognition uncertainty — will employers actually value this certificate? Rural populations face thin program availability.",
+ question:"Can we help someone identify the right program, fund it, complete it, and convert the credential into employment?",
+ conns:[{to:"c2",dir:"feeds into",why:"Credential leads to career-track job"},{to:"c5",dir:"feeds into",why:"Training is an escape route from low-wage trap"},{to:"e1",dir:"related to",why:"Postsecondary education is longer-duration version"},{to:"cj4",dir:"variant",why:"Pre-release vocational training is CJ version"},{to:"f4",dir:"passes through",why:"Training funding via WIOA, Pell"}]},
+
+{id:"c4",name:"Building professional networks",domain:"career",trigger:"Network deficit at any career stage",tags:["cross"],
+ desc:"10% mean impact (6 studies). Social capital — having connections to higher-income people — is a strong predictor of upward mobility. 62% of workers used personal connections for their current job. Yet fewer than one-third of workforce companies address networking, making this the most structurally underserved career journey.",
+ barriers:"Gig work is structurally isolating — no workplace, no colleagues. Incarceration destroys networks. First-generation students lack inherited professional connections. Rural populations face geographic isolation. Women are 28% less likely to have strong professional networks.",
+ question:"Can we help someone build and leverage professional relationships for jobs, references, and advancement?",
+ conns:[{to:"c2",dir:"feeds into",why:"Networks provide job leads and references"},{to:"c5",dir:"feeds into",why:"Networks expose advancement pathways"},{to:"r3",dir:"feeds into",why:"Mentorship is a form of guided networking"},{to:"ac2",dir:"sub-journey",why:"Building support network from zero in foster care exit"}]},
+
+{id:"c5",name:"Escaping the low-wage trap",domain:"career",trigger:"Chronic low-wage cycling, no advancement",tags:[],
+ desc:"Affects millions: 30% of single mothers live below poverty, concentrated in home health, food service, and retail. The benefits cliff is the primary structural barrier — a $2/hour raise can simultaneously eliminate SNAP, childcare subsidies, and Medicaid, creating a net financial loss. Black and Hispanic workers earn $0.73–$0.76 per dollar earned by white workers, compounding the trap.",
+ barriers:"Benefits cliff creates rational disincentive to pursue higher-paying work. No tool models cascading phase-outs across all programs for a specific household. Caseworkers know their own program but not the interaction effects. SSI income limits create an even more embedded version for people with disabilities.",
+ question:"Can we help someone transition to higher-earning work without losing more in benefits than they gain in wages?",
+ conns:[{to:"c3",dir:"fed by",why:"Training is a common escape route"},{to:"c4",dir:"fed by",why:"Networks expose advancement pathways"},{to:"f4",dir:"interacts",why:"Benefits cliff navigation is a critical dimension"},{to:"c2",dir:"feeds into",why:"Transitioning to a career-track position"}]},
+
+{id:"c6",name:"Workplace advancement + retention",domain:"career",trigger:"Workplace stagnation or discrimination",tags:[],
+ desc:"Women earn 82 cents per dollar; promotions yield women $11,540 vs. $17,140 for men. Black and Hispanic workers face compounding hiring and promotion bias — 21% of Black and 16% of Hispanic Americans report unfair treatment. Workers with disabilities (16.5M working-age adults) face accommodation barriers and advancement ceilings.",
+ barriers:"Discrimination in promotion decisions. Lack of transparent advancement criteria. Scheduling rigidity limits single parents from taking on responsibilities that lead to promotion. Age discrimination compounds industry displacement for older workers.",
+ question:"Can we help someone navigate promotion pathways, address discrimination, and build internal capital?",
+ conns:[{to:"c4",dir:"fed by",why:"Internal and external networks support advancement"},{to:"c5",dir:"related to",why:"Stagnation is the low-wage trap inside an organization"}]},
+
+// COMMUNITY / HOUSING / CJ
+{id:"co1",name:"Navigating a housing crisis or transition",domain:"community",trigger:"Eviction, rent shock, relocation, household change",tags:[],
+ desc:"8% mean impact on lifetime earnings (4 studies). Housing is the prerequisite for nearly every other mobility experience — without a stable address, maintaining employment, accessing benefits, enrolling in education, and accessing health care all become extremely difficult. Additional years in voucher-assisted housing increase adult earnings by 2.6–5.1%.",
+ barriers:"Financial: credit scores, security deposits, income-to-rent ratios. Informational: not knowing rights, which landlords accept vouchers, fair housing protections. Structural: 3-day eviction notices in some jurisdictions. Racial compounding: housing discrimination steers BIPOC households into lower-opportunity neighborhoods. Address changes can inadvertently disrupt existing benefits.",
+ question:"Can we help someone find, secure, and maintain stable housing — navigating search, rights, documentation, and avoiding displacement?",
+ conns:[{to:"f4",dir:"passes through",why:"Housing vouchers, emergency rental assistance via benefits process"},{to:"f1",dir:"requires",why:"Deposits and first/last month require financial cushion"},{to:"f2",dir:"requires",why:"Applications require credit history and banking"},{to:"c1",dir:"triggered by",why:"Job loss makes housing unaffordable"},{to:"r2",dir:"triggered by",why:"Relationship change forces housing transition"},{to:"cj5",dir:"variant",why:"CJ housing deep dive is criminal-record variant"},{to:"ac2",dir:"variant",why:"Foster care housing is system-exit variant"},{to:"co2",dir:"dimension",why:"Neighborhood quality lens applied during search"}]},
+
+{id:"co2",name:"Neighborhood quality lens",domain:"community",trigger:"Embedded in housing search",tags:[],
+ desc:"9% mean impact (6 studies). Children who move from low-mobility to high-mobility neighborhoods earn 8–14% more as adults. The housing search is simultaneously a neighborhood choice, and the quality of that choice compounds over time — affecting access to jobs, schools, transit, grocery stores, and financial institutions.",
+ barriers:"Housing discrimination steers people with records and BIPOC households into lower-opportunity areas. Affordable housing is concentrated in low-mobility neighborhoods. Voucher holders face landlord refusal in higher-opportunity areas.",
+ question:"Can we surface neighborhood quality indicators alongside housing availability so people make informed location choices?",
+ conns:[{to:"co1",dir:"dimension of",why:"Applied during Stage 2 of the housing journey"}]},
+
+{id:"co3",name:"Navigating a transportation gap",domain:"community",trigger:"Job/training/healthcare inaccessible without transit",tags:[],
+ desc:"Part of the infrastructure experience (7% mean impact, 16 studies). Workers with reliable transportation earn 7–8% more. Many U.S. transit systems were designed for higher-income suburban commuters, isolating marginalized communities. In rural areas, a car breakdown can eliminate access to employment entirely.",
+ barriers:"Public transit doesn’t serve low-income neighborhoods or off-peak work schedules. Vehicle ownership requires credit, insurance, and maintenance costs. Rural populations have no transit alternatives. Ride-share costs are unsustainable on low wages.",
+ question:"Can we help someone solve a transportation barrier before it blocks a higher-impact journey?",
+ conns:[{to:"c2",dir:"enables",why:"Can’t accept a job you can’t get to"},{to:"c3",dir:"enables",why:"Can’t attend training without transit"},{to:"h1",dir:"enables",why:"Can’t access health care without transportation"}]},
+
+{id:"co4",name:"Closing a digital access gap",domain:"community",trigger:"Digital connectivity requirement unmet",tags:[],
+ desc:"Part of the infrastructure experience (7% mean impact, 16 studies). The pandemic made digital connectivity a prerequisite for work, education, health care, and benefits enrollment. 17% of families with income under $25,000 lack broadband. Digital exclusion compounds every other mobility barrier.",
+ barriers:"Affordability: broadband costs $50–$80/month. Device access: smartphones alone are insufficient for applications and coursework. Digital literacy: navigating online systems requires skills many lack. Rural broadband infrastructure gaps. ACP subsidy expiration created new coverage gaps.",
+ question:"Can we help someone access affordable broadband, a device, and digital literacy support?",
+ conns:[{to:"f4",dir:"enables",why:"Benefits enrollment increasingly online"},{to:"c2",dir:"enables",why:"Job applications overwhelmingly online"},{to:"e1",dir:"enables",why:"Online coursework requires connectivity"},{to:"h1",dir:"enables",why:"Telehealth requires broadband"}]},
+
+{id:"cj1",name:"Pre-trial navigation",domain:"community",trigger:"Arrest",tags:[],
+ desc:"Part of the CJ experience (10% mean impact, 14 studies). Defendants detained pre-trial lose ~$29,000 in lifetime income and are 13% less likely to be employed two years later. 80% of criminal defendants rely on inadequate public defense with caseloads 3–10x recommended standards. The quality of navigation at this stage determines whether an arrest becomes a conviction.",
+ barriers:"Bail amounts set without regard to ability to pay. Public defenders have insufficient time per case. Detained defendants lose jobs and housing while awaiting trial. Pre-trial detention itself increases likelihood of conviction.",
+ question:"Can we support someone to secure release, maintain stability, and access legal representation so the arrest doesn’t become the economic derailment point?",
+ conns:[{to:"cj2",dir:"can lead to",why:"Conviction triggers record clearance need"},{to:"cj3",dir:"can lead to",why:"Court encounter generates fines and fees"},{to:"co1",dir:"can trigger",why:"Detention destabilizes housing"},{to:"c1",dir:"can trigger",why:"Detention causes job loss"}]},
+
+{id:"cj2",name:"Criminal record clearance",domain:"community",trigger:"Criminal conviction",tags:[],
+ desc:"Expungement eligibility exists in 37 states, yet only 6.5% of eligible individuals obtain it within 5 years — a 93.5% service gap. Those with expunged records show a 99% non-conviction rate for new felonies within 5 years. Clearing a record eliminates the employer callback penalty and unlocks occupational licensing.",
+ barriers:"Complex eligibility rules varying by state. Waiting periods before eligibility. Court filing fees and legal complexity. Many eligible individuals don’t know they qualify. No systematic notification when eligibility windows open.",
+ question:"Can we help someone navigate the expungement process as soon as possible?",
+ conns:[{to:"c2",dir:"enables",why:"Expunged record eliminates callback penalty"},{to:"co1",dir:"enables",why:"Clears housing application barriers"}]},
+
+{id:"cj3",name:"Fines and fees navigation",domain:"community",trigger:"Conviction or court encounter",tags:[],
+ desc:"Court-imposed financial obligations — fines, fees, restitution, surcharges — can spiral into license suspensions, warrants, and deeper system involvement. Supervision fees alone range from $170 to $917/year. Unpaid obligations compete directly with earnings for basic needs.",
+ barriers:"Multiple jurisdictions with different rules. Fees accrue interest and penalties. License suspensions for unpaid fines block employment. Payment plans often unaffordable. Fee waiver processes are complex and inconsistently applied.",
+ question:"Can we help someone manage and resolve financial obligations before they spiral?",
+ conns:[{to:"f5",dir:"sub-journey",why:"CJ fines/fees are a form of consumer debt"},{to:"c2",dir:"interacts",why:"License suspensions block employment"}]},
+
+{id:"cj4",name:"Pre-release preparation (bridge)",domain:"community",trigger:"Incarceration, before release",tags:[],
+ desc:"What happens during incarceration shapes every downstream outcome. Only 40% of formerly incarcerated people are employed at any point in 16 quarters after release, reflecting the gap between in-facility programming and what’s needed. This bridge journey feeds directly into every sub-journey within re-entry.",
+ barriers:"Access to programming is deeply uneven across facilities. No systematic handoff connecting in-facility achievements to post-release resources. Corrections staff and institutional schedules constrain navigation. Limited contact with outside resources.",
+ question:"Can we support someone to access programming and build transition plans that bridge inside to outside?",
+ conns:[{to:"cj5",dir:"feeds into",why:"Quality of preparation shapes every re-entry outcome"},{to:"c3",dir:"variant",why:"Vocational training during incarceration"},{to:"co1",dir:"feeds into",why:"Housing applications can start before release"}]},
+
+{id:"cj5",name:"Re-entry (container)",domain:"community",trigger:"Release from incarceration",tags:["container"],
+ desc:"The broadest CJ journey. National 3-year reincarceration rate is 27% (2019 cohort); states spent ~$8B on reincarceration in 2022. Formerly incarcerated people face 27–60% unemployment, median first-year income of $6,000, and 79% are denied housing. This container activates housing, employment, benefits, record clearance, and family stabilization simultaneously.",
+ barriers:"Compounding barriers across every domain at once. Criminal record blocks housing, employment, and some benefits. $50 in gate money is typical starting point. Parole conditions conflict with employment (mandatory daytime check-ins, drug testing, curfews). 23% of prison admissions are for technical violations, not new crimes.",
+ question:"Can we support someone to stabilize their life and avoid return to prison?",
+ conns:[{to:"co1",dir:"sub-journey",why:"Housing stabilization (deep dive completed)"},{to:"c2",dir:"sub-journey",why:"Employment after conviction (deep dive completed)"},{to:"f4",dir:"sub-journey",why:"Benefits access — SNAP, Medicaid"},{to:"cj2",dir:"sub-journey",why:"Record clearance continues"},{to:"cj3",dir:"sub-journey",why:"Fines/fees continue"},{to:"r3",dir:"sub-journey",why:"Peer mentorship for reintegration"},{to:"c4",dir:"sub-journey",why:"Network rebuilding"},{to:"ac2",dir:"parallel",why:"Same architecture: institution → bridge → container"}]},
+
+{id:"cj6",name:"Juvenile justice recovery",domain:"community",trigger:"Youth encounter with juvenile justice",tags:[],
+ desc:"Youth arrests reduce adult earnings by $5,000–$8,000 annually. Parental incarceration reduces a child’s odds of completing high school by 50%. Distinct from adult re-entry — interventions center on educational continuity, family engagement, and identity development during a critical developmental window.",
+ barriers:"School pushout following juvenile detention. Lost credentials and academic continuity. Stigma affecting peer and institutional relationships. Limited age-appropriate re-entry services compared to adult system.",
+ question:"Can we support a young person to stay on track academically and avoid cascading effects?",
+ conns:[{to:"e1",dir:"interacts",why:"Educational continuity is primary intervention"},{to:"r3",dir:"fed by",why:"Mentorship critical during youth recovery"}]},
+
+// ACEs
+{id:"ac1",name:"Health + stability when adversity surfaces",domain:"health",trigger:"Trauma surfacing in adulthood",tags:[],
+ desc:"Part of the ACEs experience (6% mean impact, 11 studies). A single ACE reduces earnings by 7.3%; each additional ACE reduces by up to 37%. PTSD reduces wages 6–16%. Many adults don’t connect current crises — depression, substance use, relationship instability — to childhood experiences, and may distrust the systems meant to help.",
+ barriers:"System distrust from childhood institutional failures. Lack of trauma-informed care in most settings. Mental health provider shortages, especially in rural areas. Stigma around mental health and substance use. Insurance gaps for behavioral health services.",
+ question:"Can we help someone access trauma-informed care and maintain stability before an ACE-driven crisis derails earnings?",
+ conns:[{to:"h1",dir:"variant of",why:"ACEs pathway within general health journey"},{to:"c1",dir:"can trigger",why:"Mental health crisis can cause job loss"},{to:"co1",dir:"can trigger",why:"Instability can lead to housing crisis"},{to:"r2",dir:"interacts",why:"Relationship instability is both cause and consequence"}]},
+
+{id:"ac2",name:"Child welfare system exit (container)",domain:"health",trigger:"Aging out of foster care (age 16–21)",tags:["container"],
+ desc:"~20,000 youth age out annually with no family safety net. Structurally parallel to CJ re-entry: institutional setting → bridge period → container with simultaneous sub-journeys. The key difference: CJ populations are rebuilding a prior adult life; foster care youth are building from zero. Only 3% of foster youth earn a college degree; 20% experience homelessness immediately after exit.",
+ barriers:"No rental history, co-signer, or deposit for housing. No work history, references, or professional network. Medicaid coverage ends at state-variable age cutoffs. No family to model financial behavior. Transition planning inside the system is inconsistent and often inadequate.",
+ question:"Can we support a young person exiting foster care to navigate housing, employment, benefits, education, health, and finances simultaneously?",
+ conns:[{to:"co1",dir:"sub-journey",why:"Housing after system exit"},{to:"c2",dir:"sub-journey",why:"First employment + career entry"},{to:"f4",dir:"sub-journey",why:"Benefits transition + enrollment"},{to:"e1",dir:"sub-journey",why:"Postsecondary enrollment"},{to:"f2",dir:"sub-journey",why:"Financial system entry"},{to:"h1",dir:"sub-journey",why:"Health care continuity"},{to:"c4",dir:"sub-journey",why:"Building support network from zero"},{to:"r3",dir:"sub-journey",why:"Mentorship critical"},{to:"cj5",dir:"parallel",why:"Same architecture: institution → bridge → container"}]},
+
+// EDUCATION
+{id:"e1",name:"Deciding to pursue postsecondary education",domain:"education",trigger:"Career dead-end, layoff, life change",tags:[],
+ desc:"Postsecondary education has a 39% mean impact on lifetime earnings (36 studies) — the highest in the entire corpus. Bachelor’s holders earn ~$32,000 more than HS diploma holders. But the decision is high-stakes: students with $10,000+ in debt who don’t finish are worse off than if they’d never enrolled.",
+ barriers:"Information asymmetry about true costs and returns. Predatory programs that maximize enrollment without improving outcomes. Unclear whether a degree, certificate, or vocational program is the right fit. Family and work obligations make commitment risky.",
+ question:"Can we help someone evaluate whether postsecondary education is the right path given their age, finances, and goals?",
+ conns:[{to:"e2",dir:"feeds into",why:"Decision leads to enrollment"},{to:"c3",dir:"related to",why:"Skills training is the shorter-duration alternative"},{to:"f5",dir:"interacts",why:"Student debt risk must be weighed against earnings uplift"}]},
+
+{id:"e2",name:"Navigating enrollment and financing",domain:"education",trigger:"Decision to pursue education",tags:[],
+ desc:"Financial aid navigation is a primary barrier. Pell Grants, WIOA, employer tuition, state programs, and loans all have different eligibility rules, timelines, and application processes. Predatory programs exploit information asymmetry — for-profit institutions with low completion rates and high debt loads target LMI students.",
+ barriers:"FAFSA complexity (simplified recently but still challenging). Predatory institution marketing targeting LMI populations. Financial aid packages that obscure true cost. Timing mismatches between aid disbursement and expense needs. Transfer credit loss when switching institutions.",
+ question:"Can we help someone navigate applications and financial aid — avoiding predatory programs — so they start without unmanageable debt?",
+ conns:[{to:"e3",dir:"feeds into",why:"Enrollment enables field choice"},{to:"f4",dir:"passes through",why:"Pell, WIOA via benefits navigation"},{to:"f5",dir:"interacts",why:"Loan decisions shape debt trajectory"}]},
+
+{id:"e3",name:"Choosing a field of study",domain:"education",trigger:"Enrollment or approaching declaration",tags:[],
+ desc:"36% mean impact on lifetime earnings (21 studies). The earnings gap between majors is as large as the gap between degree-holders and non-graduates: engineering premium is 125%, psychology/social work is 40%. STEM majors earn 33–48% more annually. But Black and Hispanic students are underrepresented in STEM by 3 percentage points.",
+ barriers:"Limited exposure to high-return fields for first-generation students. Advising quality varies enormously. Labor market data not readily accessible or personalized. Switching majors wastes time and credits. Social pressures and identity factors influence field choice.",
+ question:"Can we help someone choose a field aligned with both their interests and labor market returns?",
+ conns:[{to:"e4",dir:"precedes",why:"Field choice shapes credential-to-career"},{to:"c2",dir:"shapes",why:"Field determines accessible careers"}]},
+
+{id:"e4",name:"Credential-to-career transition",domain:"education",trigger:"Graduation or credential completion",tags:[],
+ desc:"The handoff from education to employment. Completion alone doesn’t guarantee a career-track position — the transition requires job search skills, employer connections, and the ability to translate academic credentials into employer-recognized qualifications. First-generation graduates earn 12% less, likely due to network gaps.",
+ barriers:"Credential doesn’t automatically translate to employment in the field. Lack of professional connections built during school. Geographic mismatch between program completion location and labor market. Employer skepticism about non-traditional credentials.",
+ question:"Can we help someone convert their credential into employment in their field?",
+ conns:[{to:"c2",dir:"feeds directly into",why:"Handoff from education to career"},{to:"c4",dir:"fed by",why:"Networks built during education serve job search"}]},
+
+{id:"e5",name:"Persisting to completion",domain:"education",trigger:"Enrollment without completion — dropout risk",tags:[],
+ desc:"First-generation students are 2x more likely to drop out. Non-academic factors — housing instability, childcare, food insecurity, work schedules — drive most attrition for LMI students. Debt without completion is devastating: students who borrow but don’t finish have the worst earnings outcomes of any group.",
+ barriers:"Housing instability (Destiny’s exact barrier). Childcare and caregiving obligations. Work schedule conflicts. Food insecurity during enrollment. Financial aid disruptions. Mental health challenges compounded by academic stress.",
+ question:"Can we help someone stay enrolled and finish?",
+ conns:[{to:"co1",dir:"requires",why:"Stable housing is prerequisite for enrollment"},{to:"f1",dir:"requires",why:"Financial cushion prevents derailment"},{to:"r1",dir:"interacts",why:"Caregiving burden is primary dropout driver"},{to:"f5",dir:"interacts",why:"Debt without completion is worst outcome"}]},
+
+// FINANCIAL
+{id:"f1",name:"Building an emergency financial cushion",domain:"financial",trigger:"Financial shock with no buffer",tags:["foundation"],
+ desc:"The foundational financial journey. Having even $250–$750 in liquid savings reduces eviction risk and missed payments. Nearly three-quarters of Americans are not financially healthy (FHN 2025). SSI’s $2,000 asset limit actively punishes savings for people with disabilities — the rational choice is to not save to preserve benefits eligibility.",
+ barriers:"Income barely covers expenses — nothing left to save. SSI $2,000 asset limit punishes accumulation. Most savings tools require a bank account. SECURE 2.0 emergency savings only reaches W2 workers. Behavioral barriers: present bias, irregular income timing.",
+ question:"Can we help someone build even a small cushion before the next shock pushes them into predatory borrowing?",
+ conns:[{to:"f2",dir:"requires",why:"Savings tools require a bank account"},{to:"f5",dir:"prevents",why:"Cushion prevents shock from becoming debt"},{to:"c1",dir:"buffers",why:"Cushion buys time during job loss"},{to:"co1",dir:"buffers",why:"Cushion prevents missed rent from becoming eviction"}]},
+
+{id:"f2",name:"Breaking into the financial system",domain:"financial",trigger:"Life event revealing cost of exclusion",tags:[],
+ desc:"8% mean impact on lifetime earnings (1 study). 17% of families under $25,000 are unbanked. 13% of Black individuals are unbanked vs. 3% of white individuals. Without a bank account, people pay more for everything — check-cashing fees, money orders, predatory lending — and can’t build credit, save, or access mainstream financial products.",
+ barriers:"ChexSystems reports block second-chance banking. Credit invisibility — no credit file to build from. Distrust of financial institutions (often well-founded). Predatory fintech products disguised as accessible alternatives. Minimum balance requirements. Language barriers in immigrant communities.",
+ question:"Can we help someone enter the formal financial system safely?",
+ conns:[{to:"f1",dir:"enables",why:"Savings tools require a bank account"},{to:"co1",dir:"enables",why:"Housing applications require credit"},{to:"f6",dir:"fed by",why:"Reducing extraction once in system"},{to:"ac2",dir:"sub-journey",why:"Financial system entry for foster care youth"}]},
+
+{id:"f3",name:"Maximizing employer benefits",domain:"financial",trigger:"New employment or qualifying life event",tags:[],
+ desc:"7% mean impact (3 studies). The gap between optimal and suboptimal benefits enrollment can exceed $5,000–$10,000 annually. 42% of employees with benefits don’t feel adequately informed. Some workers accept salaries up to 20% lower in exchange for health benefits, meaning the effective value significantly exceeds nominal cost.",
+ barriers:"Health plan comparison requires literacy the system doesn’t provide. Open enrollment is once per year with complex materials. Retirement matching is effectively free money left on the table when not understood. Gig workers are categorically excluded. Immigrants face language barriers and system unfamiliarity.",
+ question:"Can we help someone maximize health plan, retirement matching, FSA/HSA, and tuition reimbursement?",
+ conns:[{to:"c2",dir:"triggered by",why:"New job triggers enrollment"},{to:"h1",dir:"interacts",why:"Health insurance is fundamentally a benefits decision"},{to:"c3",dir:"interacts",why:"Tuition reimbursement connects to training"}]},
+
+{id:"f4",name:"Benefits navigation process (shared layer)",domain:"financial",trigger:"Enters from multiple life events",tags:["cross"],
+ desc:"6% mean impact (4 studies). $100 billion in unclaimed benefits annually. SNAP alone mitigates food insecurity by 12.8 percentage points. The six-stage process (Discovery → Eligibility → Application → Processing → Enrollment → Maintenance) is shared across all domains — job loss, parenthood, disability, housing crisis, and CJ re-entry all enter the same process.",
+ barriers:"74% of low-income households have a civil legal problem; 92% receive inadequate help. Programs have different rules across jurisdictions. SSDI initial approval rate is ~30%. Majority of CA SNAP exits are still-eligible people lost to administrative burden. HR1 expected to add work requirements that further complicate access.",
+ question:"Can we help someone move through Discovery → Eligibility → Application → Processing → Enrollment → Maintenance with minimal burden?",
+ conns:[{to:"c1",dir:"serves",why:"UI, SNAP, Medicaid after job loss"},{to:"co1",dir:"serves",why:"Housing vouchers, emergency rental assistance"},{to:"h2",dir:"serves",why:"WIC, Medicaid for new parents"},{to:"h1",dir:"serves",why:"SSDI, Medicaid for disability"},{to:"cj5",dir:"serves",why:"SNAP, Medicaid after incarceration"},{to:"ac2",dir:"serves",why:"Chafee, Medicaid for foster care exit"}]},
+
+{id:"f5",name:"Managing and resolving consumer debt",domain:"financial",trigger:"Debt accumulation threatening stability",tags:[],
+ desc:"Student debt alone has 5% mean impact (3 studies). Medical debt is now the leading cause of personal bankruptcy. Students with $10,000+ in debt are 20% less likely to graduate. CJ fines and fees spiral into license suspensions and warrants. Debt destroys credit scores, blocking housing, employment, and financial system participation.",
+ barriers:"Multiple debt types with different resolution strategies. Collection practices are aggressive and confusing. Bankruptcy is stigmatized and has long-term credit consequences. Medical billing is opaque. Student loan repayment options are complex. Fee waiver processes for CJ debt are inconsistent.",
+ question:"Can we help someone manage, prioritize, and resolve debt before it spirals?",
+ conns:[{to:"e1",dir:"interacts",why:"Student debt risk shapes education decisions"},{to:"h1",dir:"fed by",why:"Medical debt is major sub-journey"},{to:"cj3",dir:"fed by",why:"CJ fines/fees are consumer debt"},{to:"f2",dir:"interacts",why:"Debt destroys credit"}]},
+
+{id:"f6",name:"Reducing cost of financial participation",domain:"financial",trigger:"High-cost products or chronic fee burden",tags:["foundation"],
+ desc:"U.S. households spent $455B on interest and fees in 2024 — up ~$100B in two years. Financially vulnerable households spend 17% of income on financial services vs. 1% for financially healthy. Black households spend 2x more, Latine households 1.5x more than white households. Only 20% of checked accounts meet half of FinHealth Standards.",
+ barriers:"APR disclosures designed for compliance, not comprehension. Fee structures deliberately opaque. Lower-cost alternatives (credit unions, CDFIs) are invisible to those who need them. Escaping predatory products requires financial literacy and time that those products erode. Payday loan average interest is 37x standard personal loan rate.",
+ question:"Can we help someone reduce overdraft fees, check-cashing fees, and predatory interest rates?",
+ conns:[{to:"f2",dir:"follows",why:"Once in system, reduce extraction"},{to:"f1",dir:"enables",why:"Lower costs free up dollars for savings"}]},
+
+{id:"f7",name:"Navigating capital access for business",domain:"financial",trigger:"Decision to start or grow a business",tags:[],
+ desc:"15% mean impact (8 studies). Self-employed entrepreneurs with lower education may earn more than salaried peers. But Black entrepreneurs face 47% financial approval; women receive lower loans at higher rates; minority-led firms are 16% more likely not to apply due to fear of rejection. Fewer than 20% of startups survive 5+ years.",
+ barriers:"Lack of intergenerational wealth for collateral. Thin credit files block lending. Language barriers in applications. SSI $2,000 asset limit prevents business capitalization for people with disabilities. When mainstream capital is inaccessible, predatory alternatives fill the gap.",
+ question:"Can we help someone access CDFIs, SBA, microloans and avoid predatory alternatives?",
+ conns:[{to:"f2",dir:"requires",why:"Banking and credit needed for business accounts"},{to:"c3",dir:"related to",why:"Business skills may require training"}]},
+
+{id:"f8",name:"Tax credit access for working families",domain:"financial",trigger:"Tax season or life change",tags:[],
+ desc:"EITC and CTC represent the largest annual cash transfer many LMI families receive — EITC worth up to ~$7,400, CTC up to $2,000/child. The EITC is the largest cash supplement for the working poor, directly supporting low-wage-trap escape. But the delivery mechanism (tax system) wasn’t designed for ease of access.",
+ barriers:"VITA sites have limited capacity — long waits, geographically sparse, few bilingual volunteers. Filing complexity for non-traditional income (gig work, multiple jobs). Many eligible families don’t know they qualify. Fear of audit. Non-filers miss credits entirely.",
+ question:"Can we help someone identify and claim all credits they’re entitled to?",
+ conns:[{to:"f4",dir:"passes through",why:"Tax credits are part of broader benefits landscape"},{to:"h2",dir:"interacts",why:"CTC is key benefit in parenthood journey"}]},
+
+// HEALTH
+{id:"h1",name:"Navigating a health condition or diagnosis",domain:"health",trigger:"Chronic condition, disability, mental health crisis, injury, or ACEs surfacing",tags:[],
+ desc:"13% mean impact (14 studies). Workers with chronic conditions earn 4.7–34% less. Black and Hispanic Americans are significantly more likely to be uninsured (9.6% and 16.7% vs. 5.2% for white Americans). A health event can cascade into job loss, medical debt, benefits disruption, and housing instability simultaneously.",
+ barriers:"Insurance gaps and coverage transitions. Provider shortages, especially behavioral health in rural areas. Workplace accommodation requests risk retaliation. Medical debt is the leading cause of bankruptcy. Navigating SSDI takes months to years at ~30% initial approval.",
+ question:"Can we help someone navigate insurance, providers, treatment, accommodation, and financial consequences?",
+ conns:[{to:"f4",dir:"passes through",why:"SSDI, Medicaid via benefits navigation"},{to:"f5",dir:"can trigger",why:"Medical debt is major sub-journey"},{to:"f3",dir:"interacts",why:"Employer health benefits are pathway to care"},{to:"c1",dir:"can trigger",why:"Health crisis can cause job loss"},{to:"co1",dir:"can trigger",why:"Medical debt threatens housing"},{to:"r1",dir:"can trigger",why:"Family health decline triggers caregiving"},{to:"ac1",dir:"variant",why:"ACEs pathway for childhood adversity surfacing"}]},
+
+{id:"h2",name:"Navigating pregnancy and early parenthood",domain:"health",trigger:"Pregnancy or birth of child",tags:[],
+ desc:"Pre/post-natal care has 6% mean impact (5 studies). Black and American Indian/Alaska Native women are 2–3x more likely to die from pregnancy-related causes. Hospital discharge is the single best opportunity for comprehensive benefits screening — and it is largely missed. The full benefits set (WIC, Medicaid, PFML, CTC, SNAP, childcare) requires navigating multiple programs simultaneously during an overwhelming period.",
+ barriers:"Biggest drop-off is at discovery — many don’t know the full set of available programs. Hospital social workers focus on safety, not benefits optimization. No state requires benefits screening at discharge. Gig workers have zero income replacement during leave. PFML income counts against SNAP/Medicaid, creating a cliff.",
+ question:"Can we help a parent access the full set of health and financial supports during pregnancy and early parenthood?",
+ conns:[{to:"f4",dir:"passes through",why:"WIC, Medicaid, PFML, CTC, SNAP, childcare"},{to:"r1",dir:"activates",why:"New child activates caregiving collision"},{to:"c5",dir:"interacts",why:"Childcare costs and cliffs trap parents"},{to:"f8",dir:"interacts",why:"CTC embedded in tax-season journey"}]},
+
+// RELATIONSHIPS
+{id:"r1",name:"Managing an unpaid caregiving burden",domain:"relationships",trigger:"Parent health decline, spouse disability, child with special needs, custodial transition",tags:[],
+ desc:"Addresses two experiences: unpaid adult care (6% mean impact, 9 studies) and unpaid childcare (6%, 6 studies). Workers with caregiving responsibilities work fewer hours, earn less, and are more likely to exit the labor force. The caregiving-to-work collision is structurally similar whether caring for an aging parent, disabled spouse, or child with special needs.",
+ barriers:"Respite care is scarce, expensive, and hard to find. Medicaid HCBS waivers have long waitlists. FMLA covers only 60% of workers and is unpaid. Flexible work arrangements are least available in low-wage jobs. Caregivers often don’t identify as caregivers, missing support programs.",
+ question:"Can we help someone navigate the caregiving-to-work collision so caregiving doesn’t require full withdrawal from the labor force?",
+ conns:[{to:"f4",dir:"passes through",why:"Medicaid HCBS waivers, respite programs"},{to:"c1",dir:"can trigger",why:"Caregiving can force labor market withdrawal"},{to:"e5",dir:"interacts",why:"Caregiving is primary dropout driver"},{to:"h2",dir:"triggered by",why:"Parenthood activates childcare navigation"}]},
+
+{id:"r2",name:"Household disruption from relationship change",domain:"relationships",trigger:"Divorce, separation, death of partner, DV",tags:[],
+ desc:"Addresses the partner experience (19% mean impact, 3 studies). Family income drops 40–45% after divorce and remains lower for 6+ years. Household restructuring forces simultaneous navigation of housing, benefits transitions, custody, and potentially labor market re-entry — all during emotional crisis.",
+ barriers:"Legal costs of divorce/custody proceedings. Immediate income gap with single-earner household. Health insurance loss if covered through partner’s employer. DV situations add safety considerations, address confidentiality needs, and economic control by abuser. Housing search alone is challenging; doing it during crisis is overwhelming.",
+ question:"Can we help someone navigate the economic consequences of losing a working partner?",
+ conns:[{to:"co1",dir:"triggers",why:"May need to find housing alone"},{to:"f4",dir:"passes through",why:"Benefits transitions: insurance, tax filing, custody"},{to:"f1",dir:"stresses",why:"Single income with no buffer"},{to:"c2",dir:"can trigger",why:"May need to re-enter labor market"}]},
+
+{id:"r3",name:"Mentorship + guided support during transitions",domain:"relationships",trigger:"Major transition without personal network guidance",tags:[],
+ desc:"Addresses the mentorship experience (25% mean impact, 5 studies — the third-highest in the entire corpus). While research measured adolescent mentorship specifically, the mechanism — guided support from someone who’s navigated a similar path — is critical at every life stage. Foster care youth, first-generation college students, post-incarceration individuals, and immigrants all face transitions without inherited guidance.",
+ barriers:"Formal mentoring programs have limited capacity and inconsistent quality. Matching is difficult — shared experience matters but is hard to systematize. Sustaining relationships over time is the biggest challenge. Informal mentoring is powerful but not scalable. No infrastructure for mentoring across institutions.",
+ question:"Can we connect someone with a mentor at a critical transition — and support the infrastructure that makes mentoring scalable?",
+ conns:[{to:"ac2",dir:"sub-journey",why:"Support network from zero for foster care youth"},{to:"cj5",dir:"sub-journey",why:"Peer mentorship for reintegration"},{to:"c4",dir:"related to",why:"Mentorship is guided network-building"},{to:"e1",dir:"supports",why:"First-gen students need mentorship for persistence"}]}
+];
+
+var Jmap={};J.forEach(function(j){Jmap[j.id]=j;});
+var activeDomain="all";var activeJourney=null;
+
+function init(){
+  var ctrl=document.getElementById("controls");
+  domains.forEach(function(d){
+    var b=document.createElement("button");
+    b.className="fbtn"+(d.id==="all"?" on":"");
+    b.textContent=d.label;
+    b.setAttribute("data-domain",d.id);
+    ctrl.appendChild(b);
+  });
+  ctrl.addEventListener("click",function(e){
+    var b=e.target.closest(".fbtn");if(!b)return;
+    activeDomain=b.getAttribute("data-domain");activeJourney=null;render();
+  });
+  document.getElementById("grid").addEventListener("click",function(e){
+    var row=e.target.closest(".jrow");if(!row)return;
+    var id=row.getAttribute("data-jid");
+    activeJourney=(activeJourney===id)?null:id;render();
+  });
+  document.getElementById("detail").addEventListener("click",function(e){
+    if(e.target.closest(".det-close")){activeJourney=null;render();return;}
+    var ci=e.target.closest(".conn-item");
+    if(ci){activeJourney=ci.getAttribute("data-to");render();return;}
+  });
+  render();
+}
+
+function render(){
+  var btns=document.querySelectorAll(".fbtn");
+  for(var i=0;i<btns.length;i++) btns[i].className="fbtn"+(btns[i].getAttribute("data-domain")===activeDomain?" on":"");
+  var connIds={};
+  if(activeJourney){
+    var aj=Jmap[activeJourney];
+    if(aj&&aj.conns){aj.conns.forEach(function(c){connIds[c.to]=true;});}
+    J.forEach(function(j){if(j.conns){j.conns.forEach(function(c){if(c.to===activeJourney)connIds[j.id]=true;});}});
+  }
+  var grid=document.getElementById("grid");var html="";
+  J.forEach(function(j){
+    var domInfo=domainMap[j.domain]||domainMap["all"];
+    var color=domInfo?domInfo.color:"#ccc";
+    var show=(activeDomain==="all"||j.domain===activeDomain);
+    if(!show)return;
+    var cls="jrow";
+    if(activeJourney===j.id)cls+=" active";
+    else if(activeJourney&&connIds[j.id])cls+=" connected";
+    else if(activeJourney)cls+=" dim";
+    var tags="";if(j.tags){j.tags.forEach(function(t){tags+='<span class="jtag '+t+'">'+t+'</span>';});}
+    var domLabel=domInfo?domInfo.label:"";
+    html+='<div class="'+cls+'" data-jid="'+j.id+'">';
+    html+='<div class="jrow-color" style="background:'+color+'"></div>';
+    html+='<div class="jrow-body">';
+    html+='<div class="jrow-name">'+j.name+'</div>';
+    html+='<div class="jrow-domain" style="background:'+color+'22;color:'+color+';border:1px solid '+color+'44">'+domLabel+'</div>';
+    if(tags)html+='<div class="jrow-tags">'+tags+'</div>';
+    html+='</div></div>';
+  });
+  grid.innerHTML=html;
+
+  var det=document.getElementById("detail");
+  if(!activeJourney){det.className="detail";det.innerHTML="";return;}
+  var aj=Jmap[activeJourney];
+  if(!aj){det.className="detail";return;}
+  var domInfo=domainMap[aj.domain]||{};
+  var dhtml='<div class="det-top"><button class="det-close">×</button><div><div class="det-title">'+aj.name+'</div>';
+  dhtml+='<div class="det-domain" style="background:'+(domInfo.color||"#ccc")+'22;color:'+(domInfo.color||"#ccc")+';border:1px solid '+(domInfo.color||"#ccc")+'44">'+(domInfo.label||"")+'</div>';
+  dhtml+='<div class="det-trigger">Trigger: '+aj.trigger+'</div></div></div>';
+
+  if(aj.desc) dhtml+='<div class="det-desc">'+aj.desc+'</div>';
+
+  if(aj.barriers) dhtml+='<div class="det-barriers"><div class="det-barriers-label">Key barriers</div><div class="det-barriers-text">'+aj.barriers+'</div></div>';
+
+  if(aj.question) dhtml+='<div class="det-q"><strong>Core navigation question:</strong> '+aj.question+'</div>';
+
+  if(aj.conns&&aj.conns.length){
+    dhtml+='<div class="conn-section"><div class="conn-label">Connects to</div><div class="conn-list">';
+    aj.conns.forEach(function(c){
+      var target=Jmap[c.to];if(!target)return;
+      var tdom=domainMap[target.domain]||{};
+      dhtml+='<div class="conn-item" data-to="'+c.to+'">';
+      dhtml+='<span class="conn-dot" style="background:'+(tdom.color||"#ccc")+'"></span>';
+      dhtml+='<span class="conn-arrow">'+c.dir+' →</span> ';
+      dhtml+='<span class="conn-name">'+target.name+'</span>';
+      dhtml+='<span class="conn-why">— '+c.why+'</span>';
+      dhtml+='</div>';
+    });
+    dhtml+='</div></div>';
+  }
+  var incoming=[];
+  J.forEach(function(j){if(j.id===activeJourney)return;if(j.conns){j.conns.forEach(function(c){if(c.to===activeJourney)incoming.push({from:j,conn:c});});}});
+  if(incoming.length){
+    dhtml+='<div class="conn-section"><div class="conn-label">Connected from</div><div class="conn-list">';
+    incoming.forEach(function(inc){
+      var fdom=domainMap[inc.from.domain]||{};
+      dhtml+='<div class="conn-item" data-to="'+inc.from.id+'">';
+      dhtml+='<span class="conn-dot" style="background:'+(fdom.color||"#ccc")+'"></span>';
+      dhtml+='<span class="conn-arrow">← '+inc.conn.dir+'</span> ';
+      dhtml+='<span class="conn-name">'+inc.from.name+'</span>';
+      dhtml+='<span class="conn-why">— '+inc.conn.why+'</span>';
+      dhtml+='</div>';
+    });
+    dhtml+='</div></div>';
+  }
+  det.innerHTML=dhtml;det.className="detail vis";
+  det.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
+</body>
+</html>
